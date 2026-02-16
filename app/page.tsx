@@ -1,65 +1,124 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useRouter } from "next/navigation";
+import { motion } from "framer-motion";
+import { Sparkles, Shield, MapPin, Zap } from "lucide-react";
+import { MobileShell } from "@/components/ui/mobile-shell";
+import { ContextDrop } from "@/components/intent/context-drop";
+import { MatchTicker } from "@/components/explore/match-ticker";
+import { useIntent } from "@/lib/intent-context";
+import { useState } from "react";
+
+export default function LandingPage() {
+  const router = useRouter();
+  const { setRawInput, setIntent, setView, setConfidence, addMessage } = useIntent();
+  const [isLoading, setIsLoading] = useState(false);
+
+  const handleSubmit = async (input: string) => {
+    setIsLoading(true);
+    setRawInput(input);
+    setView("parsing");
+
+    addMessage({ role: "user", content: input });
+
+    try {
+      const res = await fetch("/api/intent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawInput: input }),
+      });
+
+      const result = await res.json();
+
+      if (result.data) {
+        setIntent(result.data);
+        setConfidence(result.confidence);
+        addMessage({
+          role: "agent",
+          content: `Got it! I found ${Object.values(result.data).filter(Boolean).length} key details from your request. ${result.suggestedRefinements.length > 0 ? `I could also use: ${result.suggestedRefinements.join(", ")}` : "Let me find the best matches."}`,
+        });
+        router.push("/results");
+      }
+    } catch (error) {
+      console.error("Failed to parse intent:", error);
+      addMessage({ role: "agent", content: "Sorry, I had trouble understanding that. Could you try again?" });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+    <MobileShell>
+      <div className="gradient-hero min-h-dvh">
+        {/* Hero */}
+        <div className="px-4 pt-12 pb-6 space-y-2 text-center">
+          <motion.div
+            initial={{ opacity: 0, y: -10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.6 }}
           >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
+            <h1 className="text-3xl font-bold text-charcoal tracking-tight">
+              IntentOS
+            </h1>
+            <p className="text-sm text-stone mt-1">Agent-native marketplace</p>
+          </motion.div>
+
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ delay: 0.3, duration: 0.6 }}
+            className="text-base text-charcoal-light leading-relaxed max-w-[280px] mx-auto"
           >
-            Documentation
-          </a>
+            Tell us about your World Cup 2026 Vancouver stay. Our agent does the rest.
+          </motion.p>
         </div>
-      </main>
-    </div>
+
+        {/* Context Drop */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5, duration: 0.5 }}
+          className="px-4 pb-6"
+        >
+          <ContextDrop onSubmit={handleSubmit} isLoading={isLoading} />
+        </motion.div>
+
+        {/* Feature Cards */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.7, duration: 0.5 }}
+          className="px-4 pb-6"
+        >
+          <div className="grid grid-cols-2 gap-3">
+            {[
+              { icon: Sparkles, title: "AI-Matched", desc: "Personalized to your needs" },
+              { icon: Shield, title: "Confidence", desc: "Transparent match signals" },
+              { icon: MapPin, title: "Transit-Aware", desc: "Stadium routes included" },
+              { icon: Zap, title: "Match-Day Plans", desc: "Departure to return" },
+            ].map(({ icon: Icon, title, desc }) => (
+              <div
+                key={title}
+                className="p-3 rounded-xl bg-white/70 backdrop-blur border border-sand/50"
+              >
+                <Icon className="h-5 w-5 text-moss mb-1.5" />
+                <p className="text-xs font-semibold text-charcoal">{title}</p>
+                <p className="text-[10px] text-stone leading-tight">{desc}</p>
+              </div>
+            ))}
+          </div>
+        </motion.div>
+
+        {/* Match Ticker */}
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 0.9, duration: 0.5 }}
+          className="px-4 pb-24"
+        >
+          <MatchTicker />
+        </motion.div>
+      </div>
+    </MobileShell>
   );
 }

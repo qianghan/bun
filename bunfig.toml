@@ -1,0 +1,5 @@
+[install]
+peer = false
+
+[install.scopes]
+"@anthropic-ai" = { token = "$ANTHROPIC_API_KEY" }
