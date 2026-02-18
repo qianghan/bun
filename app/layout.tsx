@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { DM_Sans, Fraunces } from "next/font/google";
+import { IntentProvider } from "@/lib/intent-context";
 import "./globals.css";
 
 const dmSans = DM_Sans({
@@ -35,7 +36,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${dmSans.variable} ${fraunces.variable}`}>
       <body className="antialiased min-h-dvh">
-        {children}
+        <IntentProvider>
+          {children}
+        </IntentProvider>
       </body>
     </html>
   );
